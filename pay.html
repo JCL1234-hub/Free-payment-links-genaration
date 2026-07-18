@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make Payment</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f0f13;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --primary: #6C63FF;
+            --success: #00e676;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .header .material-icons { font-size: 40px; color: var(--primary); }
+        .header h2 { font-size: 20px; font-weight: 600; margin-bottom: 20px; }
+
+        /* QR Section */
+        .qr-wrapper {
+            background: #fff;
+            padding: 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .info-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .info-box h1 { font-size: 32px; color: var(--primary); margin-bottom: 5px; }
+        .info-box p { font-size: 14px; color: var(--text-muted); margin-bottom: 10px; }
+
+        .btn-copy {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.3s;
+        }
+        .btn-copy:hover { background: rgba(108, 99, 255, 0.1); }
+
+        /* Payment Buttons Grid */
+        .payment-apps {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .app-btn {
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .app-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        /* App Brands Colors */
+        .btn-phonepe { background: linear-gradient(135deg, #5f259f, #451a75); }
+        .btn-gpay { background: linear-gradient(135deg, #1a73e8, #1557af); }
+        .btn-paytm { background: linear-gradient(135deg, #00baf2, #002970); }
+        .btn-bharatpe { background: linear-gradient(135deg, #00cfa7, #00876c); }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--success);
+            color: #121212;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 14px;
+            display: none;
+            z-index: 1000;
+        }
+
+        #errorMsg { color: #ff4c4c; display: none; padding: 20px; font-weight: 600; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast">Copied Successfully ✅</div>
+
+    <div class="glass-card" id="paymentCard" style="display: none;">
+        <div class="header">
+            <span class="material-icons">account_balance_wallet</span>
+            <h2>Free Payment Links Generator</h2>
+        </div>
+
+        <div class="qr-wrapper" id="qrcode"></div>
+
+        <div class="info-box">
+            <h1 id="payAmount">₹0</h1>
+            <p id="payUpiId">merchant@upi</p>
+            <button class="btn-copy" onclick="copyUpiId()">
+                <span class="material-icons" style="font-size:16px;">content_copy</span> Copy UPI ID
+            </button>
+        </div>
+
+        <p style="font-size: 12px; color: var(--text-muted);">Pay directly using apps below</p>
+        
+        <!-- UPI Intent Deep Links Buttons -->
+        <div class="payment-apps">
+            <a href="#" class="app-btn btn-phonepe" id="linkPhonepe">PhonePe</a>
+            <a href="#" class="app-btn btn-gpay" id="linkGpay">Google Pay</a>
+            <a href="#" class="app-btn btn-paytm" id="linkPaytm">Paytm</a>
+            <a href="#" class="app-btn btn-bharatpe" id="linkBharatpe">BharatPe</a>
+        </div>
+    </div>
+
+    <div id="errorMsg">Payment Link is Invalid or Expired.</div>
+
+    <script>
+        let currentUpiId = "";
+
+        window.onload = function() {
+            // 1. Get Payment ID from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const paymentId = urlParams.get('id');
+
+            if (!paymentId) {
+                document.getElementById('errorMsg').style.display = 'block';
+                return;
+            }
+
+            // 2. Read from JSON Database (LocalStorage)
+            const db = JSON.parse(localStorage.getItem('payment_db')) || [];
+            const paymentData = db.find(item => item.id === paymentId);
+
+            if (!paymentData) {
+                document.getElementById('errorMsg').style.display = 'block';
+                return;
+            }
+
+            // 3. Populate Page Info
+            currentUpiId = paymentData.upi;
+            document.getElementById('payAmount').innerText = "₹" + paymentData.amount;
+            document.getElementById('payUpiId').innerText = paymentData.upi;
+            document.getElementById('paymentCard').style.display = 'block';
+
+            // 4. Generate UPI Intent Deep Link URI
+            // Format: upi://pay?pa=upi&pn=name&am=amount&cu=INR
+            const upiUri = `upi://pay?pa=${paymentData.upi}&pn=${encodeURIComponent(paymentData.payer)}&am=${paymentData.amount}&cu=INR`;
+
+            // 5. Generate Large QR Code containing the Intent URI
+            new QRCode(document.getElementById("qrcode"), {
+                text: upiUri,
+                width: 200,
+                height: 200,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            // 6. Bind UPI Deep Links to Payment App Buttons
+            // Specific App Schema handling for Mobile Deep linking
+            document.getElementById('linkPhonepe').href = `phonepe://pay?pa=${paymentData.upi}&pn=${encodeURIComponent(paymentData.payer)}&am=${paymentData.amount}&cu=INR`;
+            
+            document.getElementById('linkGpay').href = `tez://upi/pay?pa=${paymentData.upi}&pn=${encodeURIComponent(paymentData.payer)}&am=${paymentData.amount}&cu=INR`;
+            
+            document.getElementById('linkPaytm').href = `paytmmp://pay?pa=${paymentData.upi}&pn=${encodeURIComponent(paymentData.payer)}&am=${paymentData.amount}&cu=INR`;
+            
+            // BharatPe / General Intent fallback
+            document.getElementById('linkBharatpe').href = upiUri;
+        };
+
+        function copyUpiId() {
+            navigator.clipboard.writeText(currentUpiId).then(() => {
+                const toast = document.getElementById('toast');
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
